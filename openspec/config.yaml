@@ -4,6 +4,15 @@ context: |
   Language: Russian
   All artifacts must be written in Russian.
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Rift исследует обнаружение, локализацию и классификацию визуальных изменений
+  между эталоном мобильного экрана и скриншотом его реализации.
+  Видение и навигация находятся в openspec/README.md.
+  Основные спецификации фиксируют согласованные требования. Реализация и
+  измеренное качество требуют отдельного подтверждения. ADR-0001 принят 2026-12-12.
+  Формат хранения датасета и архитектура модели остаются открытыми.
+  Предложенный план экспериментов находится в changes/evaluate-visual-change-method/.
+  Обоснования, примеры, обзор аналогов и учебные отчёты находятся в references/.
+  В проекте предусмотрены генератор Kotlin/Compose и исследовательская часть Python.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
