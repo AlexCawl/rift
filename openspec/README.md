@@ -6,11 +6,14 @@ Rift должен показать, **где и что изменилось**. �
 
 ## Статус
 
-Основные спецификации фиксируют согласованные требования из начального видения и ADR-0001, принятого 12 декабря и уточнённого 13 декабря 2026 года. Реализация метода и измеренное качество требуют отдельного подтверждения. Архитектура модели остаётся открытой. Для генератора согласован обычный Android-проект на Kotlin/Jetpack Compose/Material 3 и пример из `before.png`, `after.png`, `annotation.json`; реализация ещё предстоит.
+Основные спецификации фиксируют согласованные требования из начального видения и ADR-0001, принятого 12 декабря и уточнённого 13 декабря 2026 года. Реализация ML-метода и измеренное качество требуют отдельного подтверждения. Архитектура модели остаётся открытой. Самостоятельный Gradle-проект `dataset/` содержит три библиотеки: `core` — сущности разметки, `domain` — JVM-модель UI с типами параметров Compose, `ui` — Compose Foundation / Material 3 рендереры. Текущий этап описан в [introduce-ui-dsl-modules](changes/introduce-ui-dsl-modules/proposal.md), результаты проверок — в [design](changes/introduce-ui-dsl-modules/design.md#validation). [Краткий README](../dataset/README.md).
 
+Прежний пилот из 40 пар удалён вместе с `app` по согласованному уточнению. Результаты его проверок в OpenSpec относятся к прежней реализации. Экспорт датасета и мутатор сейчас отсутствуют.
 Исследовательское изменение `evaluate-visual-change-method` содержит перенесённое предложение экспериментов. Его задачи ожидают выполнения, IoU 0,50 и выбор методов имеют статус предложения. Координаты и поля JSON в ADR служат иллюстрацией представления данных.
 
-Изменение `add-compose-dataset-generator` содержит согласованный план генератора, дизайн и открытые задачи. `Shape` допускается для всех четырёх типов, включая видимое изменение области отображения `Text`. При синтетической вставке/удалении карточки сохраняем известное соответствие и размечаем также фактические сдвиги оставшихся карточек.
+Изменение `add-compose-dataset-generator` сохраняет исторический план и проверки удалённого пилота; его прежняя архитектура заменена `introduce-ui-dsl-modules`. Change ещё не архивирован. `Shape` допускается для всех четырёх типов, включая видимое изменение области отображения `Text`. При синтетической вставке/удалении карточки сохраняем известное соответствие и размечаем также фактические сдвиги оставшихся карточек.
+
+Отложенное предложение [add-combinatorial-card-bench](changes/add-combinatorial-card-bench/proposal.md) проектирует автоматический перебор композиций и изменений одной карточки вместо ручного каталога пар. [Дизайн](changes/add-combinatorial-card-bench/design.md) и задачи подготовлены; перед реализацией их нужно уточнить под новую JVM-модель UI и отдельно согласовать мутатор. Измерения больших наборов не выполнялись.
 
 ## Навигация
 
@@ -19,9 +22,12 @@ Rift должен показать, **где и что изменилось**. �
 | Входные изображения и ожидаемый результат | [Спецификация сравнения](specs/visual-comparison/spec.md) |
 | Типы, события, характеристики и правила разметки | [Спецификация классификации](specs/visual-change-taxonomy/spec.md) |
 | Принятое решение, обоснование и иллюстрации | [ADR-0001](references/adr/0001-element-changes.md) |
+| Три библиотеки UI DSL | [Proposal](changes/introduce-ui-dsl-modules/proposal.md), [design](changes/introduce-ui-dsl-modules/design.md), [spec](changes/introduce-ui-dsl-modules/specs/ui-scene-rendering/spec.md), [tasks](changes/introduce-ui-dsl-modules/tasks.md) |
+| Отложенный автоматический стенд одной карточки | [Proposal](changes/add-combinatorial-card-bench/proposal.md), [design](changes/add-combinatorial-card-bench/design.md), [spec](changes/add-combinatorial-card-bench/specs/combinatorial-scenario-generation/spec.md), [tasks](changes/add-combinatorial-card-bench/tasks.md) |
+| Формат рамок и версия JSON | [Спецификация](changes/introduce-ui-dsl-modules/specs/dataset-annotation-format/spec.md) |
 | Пример представления разметки | [JSON](references/adr/0001/example.json) |
 | Предложенный исследовательский план | [Proposal](changes/evaluate-visual-change-method/proposal.md), [design](changes/evaluate-visual-change-method/design.md), [tasks](changes/evaluate-visual-change-method/tasks.md) |
-| Согласованный план Android-генератора | [Proposal](changes/add-compose-dataset-generator/proposal.md), [требования](changes/add-compose-dataset-generator/specs/compose-dataset-generation/spec.md), [design](changes/add-compose-dataset-generator/design.md), [tasks](changes/add-compose-dataset-generator/tasks.md) |
+| Исторический план удалённого пилота | [Proposal](changes/add-compose-dataset-generator/proposal.md), [требования](changes/add-compose-dataset-generator/specs/compose-dataset-generation/spec.md), [design](changes/add-compose-dataset-generator/design.md), [tasks](changes/add-compose-dataset-generator/tasks.md) |
 | Обзор пяти подходов и результаты авторов | [Сравнительный обзор](references/related-work.md) |
 | Введение и первая глава ВКР | [DOCX](references/reports/literature-review.docx), [PDF](references/reports/literature-review.pdf) |
 
@@ -49,7 +55,7 @@ Rift должен показать, **где и что изменилось**. �
 
 ## Устройство монорепозитория
 
-Планируемое разделение ответственности компонентов описано ниже.
+Разделение ответственности компонентов описано ниже. Реализованы библиотеки UI-модели и рендера; генератор и Python-исследование остаются следующими этапами.
 
 - **Android / Kotlin / Jetpack Compose / Material 3** предназначен для генерации размеченных пар изображений. Генератор должен отрисовывать исходный экран и варианты с одной или несколькими операциями, сохранять два полных PNG и JSON с находками. Рамки задаются в пикселях соответствующего PNG и измеряются стандартными API отрисованного интерфейса. Preview и пакетный запуск используют общий каталог состояний. Дерево и служебные сведения нужны при подготовке разметки; готовая модель получает только два изображения.
 - **Python** отвечает за исследование метода. Здесь готовим выборки, обучаем модели и проверяем, насколько точно они находят область изменения и определяют его тип.

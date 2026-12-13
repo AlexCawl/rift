@@ -1,34 +1,42 @@
 {
+  "schemaVersion": 2,
   "before": "before.png",
   "after": "after.png",
   "elements": [
     {
       "type": "Text",
       "event": "Modified",
-      "changes": ["Color", "Size"],
-      "beforeBox": [36, 115, 83, 18],
-      "afterBox": [36, 115, 113, 26]
+      "changes": [
+        "Color",
+        "Size"
+      ],
+      "beforeBox": [36, 115, 119, 133],
+      "afterBox": [36, 115, 149, 141]
     },
     {
       "type": "Icon",
       "event": "Added",
       "changes": [],
       "beforeBox": null,
-      "afterBox": [308, 17, 32, 32]
+      "afterBox": [308, 17, 340, 49]
     },
     {
       "type": "Image",
       "event": "Removed",
       "changes": [],
-      "beforeBox": [246, 89, 78, 48],
+      "beforeBox": [246, 89, 324, 137],
       "afterBox": null
     },
     {
       "type": "Widget",
       "event": "Modified",
-      "changes": ["Color", "Shape", "Layout"],
-      "beforeBox": [20, 178, 320, 80],
-      "afterBox": [20, 198, 320, 80]
+      "changes": [
+        "Color",
+        "Shape",
+        "Layout"
+      ],
+      "beforeBox": [20, 178, 340, 258],
+      "afterBox": [20, 198, 340, 278]
     }
   ]
 }

@@ -11,11 +11,26 @@ context: |
   измеренное качество требуют отдельного подтверждения. ADR-0001 принят 2026-12-12,
   уточнён 2026-12-13: Shape допускается для Text при видимом изменении формы области
   отображения; синтетические вставки/удаления сохраняют соответствие и сдвиги соседей.
-  Архитектура модели остаётся открытой. План генератора согласован 2026-12-13:
-  обычный Android-проект на Kotlin/Jetpack Compose/Material 3; один пример содержит
-  before.png, after.png и annotation.json с рамками в пикселях полного PNG.
-  Дерево и журнал операций не являются обязательным выходом.
-  План и открытые задачи генератора — changes/add-compose-dataset-generator/.
+  Архитектура ML-модели остаётся открытой. В dataset/ оставлены три библиотеки:
+  core (JVM DTO разметки), domain (JVM-контракты со стандартными параметрами Compose),
+  ui (Compose renderer). Общие параметры элементов плоские: UiElement : UiStylable.
+  Дети узлов используют обычный List, без Kotlinx immutable.
+  DSL domain: scene, фабрики box/row/column/card/button/text/icon/image/checkbox/switch,
+  child { ... } возвращает один элемент. ID узла val, остальные параметры var;
+  лямбда настройки имеет receiver конкретного узла, внешние receiver ограничены DslMarker.
+  UiIcon хранит ImageVector, UiImage — ключ ресурса. PainterResolver только в ui,
+  задаётся RiftTheme через CompositionLocal; по рендерерам не передаётся.
+  Сообщения валидации в коде — на английском; комментарии в Kotlin не добавлять.
+  Namespace: dev.alexcawl.rift.dataset.<module>. Текущий change — introduce-ui-dsl-modules.
+  App, старый пилот из 40 пар и экспорт удалены по уточнению пользователя.
+  Исторические проверки сохранены в changes/add-compose-dataset-generator/.
+  Формат будущего примера: before.png, after.png, annotation.json;
+  схема JSON версии 2, рамки [start, top, end, bottom] в пикселях полного PNG.
+  Start/end — физические левая/правая границы, end/bottom исключающие, без RTL-зеркалирования.
+  Дерево и журнал операций не обязательны на выходе.
+  Проверки ui используют официальную AGP screenshot suite и Layoutlib; alpha17 выбран явно.
+  Мутатор пока не реализован. Предложение changes/add-combinatorial-card-bench/
+  отложено и требует уточнения под новую domain-модель перед реализацией.
   Предложенный план экспериментов находится в changes/evaluate-visual-change-method/.
   Обоснования, примеры, обзор аналогов и учебные отчёты находятся в references/.
   В проекте предусмотрены Android-генератор и исследовательская часть Python.
