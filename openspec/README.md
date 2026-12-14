@@ -6,14 +6,19 @@ Rift должен показать, **где и что изменилось**. �
 
 ## Статус
 
-Основные спецификации фиксируют согласованные требования из начального видения и ADR-0001, принятого 12 декабря и уточнённого 13 декабря 2026 года. Реализация ML-метода и измеренное качество требуют отдельного подтверждения. Архитектура модели остаётся открытой. Самостоятельный Gradle-проект `dataset/` содержит три библиотеки: `core` — сущности разметки, `domain` — JVM-модель UI с типами параметров Compose, `ui` — Compose Foundation / Material 3 рендереры. Текущий этап описан в [introduce-ui-dsl-modules](changes/introduce-ui-dsl-modules/proposal.md), результаты проверок — в [design](changes/introduce-ui-dsl-modules/design.md#validation). [Краткий README](../dataset/README.md).
+Основные спецификации фиксируют согласованные требования из начального видения и ADR-0001, принятого 12 декабря и уточнённого 13 декабря 2026 года. Реализация ML-метода и измеренное качество требуют отдельного подтверждения. Архитектура модели остаётся открытой.
 
-Прежний пилот из 40 пар удалён вместе с `app` по согласованному уточнению. Результаты его проверок в OpenSpec относятся к прежней реализации. Экспорт датасета и мутатор сейчас отсутствуют.
+Самостоятельный Gradle-проект `dataset/` содержит библиотеки `core`, `domain`, `ui`, `mutator:annotations`, `mutator:engine`, `generator` и Android-приложение `app`. В рабочем каталоге одна [сцена card](../dataset/generator/src/main/kotlin/dev/alexcawl/rift/dataset/generator/scenes/CardScene.kt). Mutation преобразует один элемент или пустое место. Адресацию и применение к копии дерева выполняет движок. В `domain` у каждого изменяемого поля явно указан обработчик через `@MutateWith`. Он задаёт предварительный Change для проверки при рендере. При сборке движка `mutator:processor` использует KSP и KotlinPoet для генерации доступа к свойствам и копирования узлов. UiElement хранит UiStyle. Рендерер в ui собирает из него Compose Modifier. Движок выбирает по seed ровно count разных свойств одного узла. Флаг `--structure` добавляет отдельные примеры вставки и удаления. Android CLI отрисовывает Compose Preview для пар и вспомогательных состояний. Generator подтверждает видимые эффекты, измеряет рамки и публикует два PNG с JSON. [Краткий README](../dataset/README.md), [дизайн](changes/add-ui-scene-mutator/design.md).
+
+14 декабря 2026 года полный перебор удалён. Сохранены генерация по seed, [проверки воспроизводимости](changes/add-ui-scene-mutator/design.md#validation) и [контракт UI](changes/introduce-ui-dsl-modules/design.md#validation). Результаты рендера не измеряют качество будущей модели.
+
+Прежний пилот из 40 пар удалён; его исторические проверки сохранены в `add-compose-dataset-generator`. Новое приложение не восстанавливает ручные пары пилота. Основа трёх библиотек описана в [introduce-ui-dsl-modules](changes/introduce-ui-dsl-modules/proposal.md), текущий генератор и операции — в [add-ui-scene-mutator](changes/add-ui-scene-mutator/proposal.md). Изменения ещё не архивированы и не синхронизированы с основными specs.
+
+`Shape` допускается для всех четырёх типов, включая видимое изменение области отображения `Text`. При синтетической вставке/удалении карточки сохраняем известное соответствие и размечаем также фактические сдвиги оставшихся карточек. Служебные ID не подаются будущей модели: её вход — только два изображения.
+
 Исследовательское изменение `evaluate-visual-change-method` содержит перенесённое предложение экспериментов. Его задачи ожидают выполнения, IoU 0,50 и выбор методов имеют статус предложения. Координаты и поля JSON в ADR служат иллюстрацией представления данных.
 
-Изменение `add-compose-dataset-generator` сохраняет исторический план и проверки удалённого пилота; его прежняя архитектура заменена `introduce-ui-dsl-modules`. Change ещё не архивирован. `Shape` допускается для всех четырёх типов, включая видимое изменение области отображения `Text`. При синтетической вставке/удалении карточки сохраняем известное соответствие и размечаем также фактические сдвиги оставшихся карточек.
-
-Отложенное предложение [add-combinatorial-card-bench](changes/add-combinatorial-card-bench/proposal.md) проектирует автоматический перебор композиций и изменений одной карточки вместо ручного каталога пар. [Дизайн](changes/add-combinatorial-card-bench/design.md) и задачи подготовлены; перед реализацией их нужно уточнить под новую JVM-модель UI и отдельно согласовать мутатор. Измерения больших наборов не выполнялись.
+Отложенное предложение [add-combinatorial-card-bench](changes/add-combinatorial-card-bench/proposal.md) сохраняет прежний замысел автоматического стенда. Текущая реализация находится в `add-ui-scene-mutator`; старые задачи нельзя выполнять как текущий план.
 
 ## Навигация
 
@@ -23,6 +28,7 @@ Rift должен показать, **где и что изменилось**. �
 | Типы, события, характеристики и правила разметки | [Спецификация классификации](specs/visual-change-taxonomy/spec.md) |
 | Принятое решение, обоснование и иллюстрации | [ADR-0001](references/adr/0001-element-changes.md) |
 | Три библиотеки UI DSL | [Proposal](changes/introduce-ui-dsl-modules/proposal.md), [design](changes/introduce-ui-dsl-modules/design.md), [spec](changes/introduce-ui-dsl-modules/specs/ui-scene-rendering/spec.md), [tasks](changes/introduce-ui-dsl-modules/tasks.md) |
+| Мутации по seed, рендер и экспорт | [Proposal](changes/add-ui-scene-mutator/proposal.md), [design](changes/add-ui-scene-mutator/design.md), [spec](changes/add-ui-scene-mutator/specs/ui-scene-mutation/spec.md), [tasks](changes/add-ui-scene-mutator/tasks.md) |
 | Отложенный автоматический стенд одной карточки | [Proposal](changes/add-combinatorial-card-bench/proposal.md), [design](changes/add-combinatorial-card-bench/design.md), [spec](changes/add-combinatorial-card-bench/specs/combinatorial-scenario-generation/spec.md), [tasks](changes/add-combinatorial-card-bench/tasks.md) |
 | Формат рамок и версия JSON | [Спецификация](changes/introduce-ui-dsl-modules/specs/dataset-annotation-format/spec.md) |
 | Пример представления разметки | [JSON](references/adr/0001/example.json) |
@@ -55,7 +61,7 @@ Rift должен показать, **где и что изменилось**. �
 
 ## Устройство монорепозитория
 
-Разделение ответственности компонентов описано ниже. Реализованы библиотеки UI-модели и рендера; генератор и Python-исследование остаются следующими этапами.
+Разделение ответственности компонентов описано ниже. Android-генератор реализован; Python-исследование остаётся следующим этапом.
 
 - **Android / Kotlin / Jetpack Compose / Material 3** предназначен для генерации размеченных пар изображений. Генератор должен отрисовывать исходный экран и варианты с одной или несколькими операциями, сохранять два полных PNG и JSON с находками. Рамки задаются в пикселях соответствующего PNG и измеряются стандартными API отрисованного интерфейса. Preview и пакетный запуск используют общий каталог состояний. Дерево и служебные сведения нужны при подготовке разметки; готовая модель получает только два изображения.
 - **Python** отвечает за исследование метода. Здесь готовим выборки, обучаем модели и проверяем, насколько точно они находят область изменения и определяют его тип.

@@ -11,26 +11,53 @@ context: |
   измеренное качество требуют отдельного подтверждения. ADR-0001 принят 2026-12-12,
   уточнён 2026-12-13: Shape допускается для Text при видимом изменении формы области
   отображения; синтетические вставки/удаления сохраняют соответствие и сдвиги соседей.
-  Архитектура ML-модели остаётся открытой. В dataset/ оставлены три библиотеки:
-  core (JVM DTO разметки), domain (JVM-контракты со стандартными параметрами Compose),
-  ui (Compose renderer). Общие параметры элементов плоские: UiElement : UiStylable.
+  Архитектура ML-модели остаётся открытой. В dataset/ шесть библиотек, процессор и приложение:
+  core (JVM DTO разметки), domain (Android-библиотека с DSL и drawable),
+  ui (Compose renderer), mutator:annotations (контракт без Compose),
+  mutator:engine (Android-библиотека для изменения сцены по seed),
+  generator (Android-библиотека со сценами и экспортом в локальных тестах), app (просмотр и debug Preview).
+  UiElement хранит var style типа UiStyle. UiStyle содержит размеры UiDimension,
+  padding, offsetX, offsetY, alpha, background и clip. Modifier собирается в ui.
+  Отдельными var остаются свойства компонентов; Button.contentPadding — параметр Button.
   Дети узлов используют обычный List, без Kotlinx immutable.
   DSL domain: scene, фабрики box/row/column/card/button/text/icon/image/checkbox/switch,
   child { ... } возвращает один элемент. ID узла val, остальные параметры var;
   лямбда настройки имеет receiver конкретного узла, внешние receiver ограничены DslMarker.
-  UiIcon хранит ImageVector, UiImage — ключ ресурса. PainterResolver только в ui,
-  задаётся RiftTheme через CompositionLocal; по рендерерам не передаётся.
+  У UiIcon и UiImage поле asset имеет тип @DrawableRes Int. Мутаторы в domain
+  выбирают R.drawable. Библиотека ui вызывает painterResource(element.asset).
   Сообщения валидации в коде — на английском; комментарии в Kotlin не добавлять.
-  Namespace: dev.alexcawl.rift.dataset.<module>. Текущий change — introduce-ui-dsl-modules.
-  App, старый пилот из 40 пар и экспорт удалены по уточнению пользователя.
+  Namespace: dev.alexcawl.rift.dataset.<module>. Библиотеки реализованы в
+  introduce-ui-dsl-modules; текущие операции описаны в add-ui-scene-mutator.
+  Старый ручной пилот из 40 пар удалён. Генератор, Preview и приложение используют один эталон card.
   Исторические проверки сохранены в changes/add-compose-dataset-generator/.
-  Формат будущего примера: before.png, after.png, annotation.json;
+  Формат готового примера: before.png, after.png, annotation.json;
   схема JSON версии 2, рамки [start, top, end, bottom] в пикселях полного PNG.
   Start/end — физические левая/правая границы, end/bottom исключающие, без RTL-зеркалирования.
   Дерево и журнал операций не обязательны на выходе.
-  Проверки ui используют официальную AGP screenshot suite и Layoutlib; alpha17 выбран явно.
-  Мутатор пока не реализован. Предложение changes/add-combinatorial-card-bench/
-  отложено и требует уточнения под новую domain-модель перед реализацией.
+  Android CLI отрисовывает Preview в app и ui без сравнения с эталонными PNG.
+  Mutation в mutator:engine имеет только fun mutate(element: UiElement?): UiElement?.
+  AddElement создаёт поддерево, RemoveElement возвращает null, ModifyElement изменяет копию.
+  SceneEdit задаёт адрес и индекс. UiScene.replay применяет правки к копии дерева.
+  Обработчики Mutator<T> задают предварительный Change из core.
+  Фон с padding входит в рамку. Эффект fontSize проверяется при сохранении ограничений текста.
+  UiScene.root — var UiElement?, удаление корня даёт пустую сцену; Render её поддерживает.
+  При сборке mutator:engine процессор mutator:processor использует KSP и KotlinPoet.
+  Аннотации @Mutatable, @MutateWith, @IgnoreMutation и контракт Mutator<T> находятся в mutator:annotations.
+  @Mutatable отмечает только классы и не принимает аргументов. В domain каждое поле
+  для изменения явно задаёт @MutateWith с объектом Mutator<T>. Исключения заданы
+  через @IgnoreMutation. Служебные id, children и ссылка style не участвуют.
+  План версии 8 использует имена свойств без псевдонимов и хранит параметры запуска для Preview.
+  Автор явно регистрирует эталонные сцены.
+  changes/add-ui-scene-mutator/ реализует генерацию по seed, каталог,
+  вспомогательные рендеры и экспорт. Полный перебор удалён.
+  В mutator:engine вызовы element.mutate(seed, count) и scene.mutate(targetId, seed, count)
+  возвращают копию с count разными изменёнными полями и список правок.
+  Генератор выбирает свойства одного узла на пару. Флаг --structure добавляет
+  по одной вставке и одному удалению на сцену с непустым контейнером.
+  Результаты проверок и границы воспроизводимости сохранены в design.
+  Это проверка генератора, не качество ML-модели. Противоречивые и непроверенные пары исключаются.
+  Предложение changes/add-combinatorial-card-bench/ отложено; его часть про движок
+  заменена add-ui-scene-mutator, старые задачи не являются текущим планом.
   Предложенный план экспериментов находится в changes/evaluate-visual-change-method/.
   Обоснования, примеры, обзор аналогов и учебные отчёты находятся в references/.
   В проекте предусмотрены Android-генератор и исследовательская часть Python.
