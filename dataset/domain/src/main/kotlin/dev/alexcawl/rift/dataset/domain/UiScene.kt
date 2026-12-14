@@ -1,13 +1,17 @@
 package dev.alexcawl.rift.dataset.domain
 
-data class UiScene(val root: UiElement) {
+import dev.alexcawl.rift.dataset.domain.components.UiElement
+import dev.alexcawl.rift.dataset.domain.components.UiText
+
+data class UiScene(var root: UiElement? = null) {
+    fun requireElement(targetId: String): UiElement =
+        requireNotNull(root?.walk()?.firstOrNull { it.id == targetId }) { "Target '$targetId' was not found" }
+
     init {
         val ids = mutableSetOf<String>()
-        root.walk().forEach {
+        root?.walk()?.forEach {
             require(it.id.isNotBlank()) { "Node ID must not be blank" }
             require(ids.add(it.id)) { "Duplicate node ID: ${it.id}" }
-            require(it.offsetX.value.isFinite() && it.offsetY.value.isFinite()) { "Offsets must be finite" }
-            require(it.alpha.isFinite() && it.alpha in 0f..1f) { "Alpha must be between 0 and 1" }
             if (it is UiText) require(it.maxLines > 0) { "maxLines must be positive" }
         }
     }

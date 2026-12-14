@@ -16,18 +16,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    testOptions {
-        screenshotTests.create("screenshotTest") {
-            engineVersion = libs.versions.screenshot.get()
-            imageDifferenceThreshold = 0f
-            targetVariants.add("debug")
-            dependencies {
-                implementation(libs.compose.tooling)
-                implementation(libs.compose.preview)
-                implementation(libs.screenshot.api)
-            }
-        }
-    }
 }
 
 kotlin {
@@ -40,8 +28,8 @@ dependencies {
     api(libs.compose.ui)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
+    debugImplementation(libs.compose.preview)
+    debugImplementation(libs.compose.tooling)
 }
 
 dependencyLocking { lockAllConfigurations() }
-
-tasks.withType<Test>().configureEach { maxHeapSize = "3g" }

@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Rift Dataset"
-include(":core", ":domain", ":ui")
+include(":core", ":domain", ":ui", ":mutator:annotations", ":mutator:engine", ":mutator:processor", ":generator", ":app")

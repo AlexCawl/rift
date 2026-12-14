@@ -3,7 +3,7 @@ package dev.alexcawl.rift.dataset.ui
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import dev.alexcawl.rift.dataset.domain.UiText
+import dev.alexcawl.rift.dataset.domain.components.UiText
 
 @Composable
 internal fun RenderText(element: UiText, modifier: Modifier) {

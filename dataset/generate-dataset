@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+
+import argparse
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import time
+
+root = pathlib.Path(__file__).resolve().parent
+work = root / "app/build/dataset"
+parser = argparse.ArgumentParser(description="Generate verified Rift pairs from Compose previews")
+parser.add_argument("--scene", action="append")
+parser.add_argument("--seed", type=int, default=0, help="Random seed (default 0)")
+parser.add_argument("--count", type=int, default=1, help="Distinct fields per element (default 1)")
+parser.add_argument("--structure", action="store_true", help="Also sample one insertion and one removal per eligible scene")
+parser.add_argument("--batch-states", type=int, default=512)
+parser.add_argument("--output", type=pathlib.Path, default=root / "dataset-output")
+args = parser.parse_args()
+if not shutil.which("android"):
+    parser.error("Android CLI with 'android preview render' is required on PATH")
+if args.count < 1:
+    parser.error("--count must be positive")
+if not -(2**63) <= args.seed < 2**63:
+    parser.error("--seed must fit a signed 64-bit integer")
+properties = [
+    f"-Pdataset.seed={args.seed}",
+    f"-Pdataset.count={args.count}",
+    f"-Pdataset.structure={str(args.structure).lower()}",
+    f"-Pdataset.batchStates={args.batch_states}",
+    f"-Pdataset.output={args.output.resolve()}",
+]
+if args.scene:
+    properties.append(f"-Pdataset.scenes={','.join(sorted(set(args.scene)))}")
+
+
+def generate(action, batch=None):
+    command = [str(root / "gradlew"), "--quiet", ":generator:dataset", *properties, f"-Pdataset.action={action}"]
+    if batch is not None:
+        command.append(f"-Pdataset.batch={batch}")
+    subprocess.run(command, cwd=root, check=True)
+
+
+def render():
+    command = [
+        "android", "preview", "render", ":app",
+        "--fqn=dev.alexcawl.rift.dataset.app.DatasetPreviewKt.DatasetPreview",
+        "--output", str(work / "rendered"), "--format=json",
+    ]
+    preview = subprocess.run(
+        command, cwd=root, env={**os.environ, "RIFT_DATASET_DIR": str(work)},
+        stdout=subprocess.PIPE, text=True,
+    )
+    if preview.returncode or not json.loads(preview.stdout)["success"]:
+        raise SystemExit(preview.stdout or "Android CLI preview rendering failed")
+
+
+started = time.monotonic()
+generate("plan")
+manifest = json.loads((work / "plan.json").read_text())
+for batch in range(len(manifest["batches"])):
+    print(f"Rendering batch {batch + 1}/{len(manifest['batches'])}", flush=True)
+    generate("base", batch=batch)
+    render()
+    generate("probes")
+    probes = json.loads((work / f"probes-{batch}.json").read_text())
+    if probes:
+        render()
+    generate("export")
+generate("finish")
+print(f"Completed in {time.monotonic() - started:.1f}s", flush=True)
