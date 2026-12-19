@@ -1,14 +1,16 @@
 package dev.alexcawl.rift.dataset.mutator.annotations
 
-import dev.alexcawl.rift.dataset.core.Change
+interface Mutator<Value> {
+    val capacity: Int get() = 1
 
-interface Mutator<T> {
-    val change: Change
-    fun alternatives(value: T): Map<String, T>
-}
+    context(scope: MutationScope)
+    fun mutate(original: Value, seed: Long, strength: Int): Value {
+        scope.collector.startValue(original)
+        val result = transform(original, seed, strength)
+        scope.collector.endValue(result)
+        return result
+    }
 
-fun <T> choices(change: Change, vararg values: Pair<String, T>): Mutator<T> = object : Mutator<T> {
-    override val change = change
-    private val alternatives = mapOf(*values)
-    override fun alternatives(value: T) = alternatives
+    context(scope: MutationScope)
+    fun transform(original: Value, seed: Long, strength: Int): Value
 }

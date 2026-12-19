@@ -12,6 +12,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -30,6 +31,13 @@ dependencies {
     implementation(libs.compose.material3)
     debugImplementation(libs.compose.preview)
     debugImplementation(libs.compose.tooling)
+    debugImplementation(libs.compose.test.manifest)
+
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.test.junit4)
+    androidTestImplementation(libs.compose.tooling.data)
 }
 
 dependencyLocking { lockAllConfigurations() }

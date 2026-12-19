@@ -3,7 +3,7 @@ package dev.alexcawl.rift.dataset.domain
 import dev.alexcawl.rift.dataset.domain.components.UiElement
 import dev.alexcawl.rift.dataset.domain.components.UiText
 
-data class UiScene(var root: UiElement? = null) {
+data class UiScene(val root: UiElement? = null) {
     fun requireElement(targetId: String): UiElement =
         requireNotNull(root?.walk()?.firstOrNull { it.id == targetId }) { "Target '$targetId' was not found" }
 
@@ -16,5 +16,3 @@ data class UiScene(var root: UiElement? = null) {
         }
     }
 }
-
-inline fun scene(root: () -> UiElement): UiScene = UiScene(root())

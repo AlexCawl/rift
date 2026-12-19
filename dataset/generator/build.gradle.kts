@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -16,17 +15,9 @@ android {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
-    api(project(":mutator:engine"))
+    api(project(":domain"))
     api(project(":core"))
     testImplementation(kotlin("test-junit"))
 }
 
 dependencyLocking { lockAllConfigurations() }
-
-tasks.register<JavaExec>("dataset") {
-    classpath = tasks.named<Test>("testDebugUnitTest").get().classpath
-    mainClass.set("dev.alexcawl.rift.dataset.generator.GenerateDatasetKt")
-    workingDir(rootProject.layout.projectDirectory)
-    systemProperties(providers.gradlePropertiesPrefixedBy("dataset.").get())
-    maxHeapSize = "3g"
-}

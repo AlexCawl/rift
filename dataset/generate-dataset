@@ -1,72 +1,151 @@
 #!/usr/bin/env python3
 
 import argparse
+import collections
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
-import time
+import tempfile
 
 root = pathlib.Path(__file__).resolve().parent
-work = root / "app/build/dataset"
-parser = argparse.ArgumentParser(description="Generate verified Rift pairs from Compose previews")
-parser.add_argument("--scene", action="append")
-parser.add_argument("--seed", type=int, default=0, help="Random seed (default 0)")
-parser.add_argument("--count", type=int, default=1, help="Distinct fields per element (default 1)")
-parser.add_argument("--structure", action="store_true", help="Also sample one insertion and one removal per eligible scene")
-parser.add_argument("--batch-states", type=int, default=512)
-parser.add_argument("--output", type=pathlib.Path, default=root / "dataset-output")
-args = parser.parse_args()
-if not shutil.which("android"):
-    parser.error("Android CLI with 'android preview render' is required on PATH")
-if args.count < 1:
-    parser.error("--count must be positive")
-if not -(2**63) <= args.seed < 2**63:
-    parser.error("--seed must fit a signed 64-bit integer")
-properties = [
-    f"-Pdataset.seed={args.seed}",
-    f"-Pdataset.count={args.count}",
-    f"-Pdataset.structure={str(args.structure).lower()}",
-    f"-Pdataset.batchStates={args.batch_states}",
-    f"-Pdataset.output={args.output.resolve()}",
-]
-if args.scene:
-    properties.append(f"-Pdataset.scenes={','.join(sorted(set(args.scene)))}")
+app = "dev.alexcawl.rift.dataset.app"
 
 
-def generate(action, batch=None):
-    command = [str(root / "gradlew"), "--quiet", ":generator:dataset", *properties, f"-Pdataset.action={action}"]
-    if batch is not None:
-        command.append(f"-Pdataset.batch={batch}")
+def parse_args():
+    parser = argparse.ArgumentParser(description="Generate verified Rift pairs on Android")
+    parser.add_argument("--scene", action="append")
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--structure", action="store_true", help="Also sample one insertion and one removal")
+    parser.add_argument("--batch-states", type=int, default=512)
+    parser.add_argument("--output", type=pathlib.Path, default=root / "dataset-output")
+    args = parser.parse_args()
+    if not -(2**63) <= args.seed < 2**63:
+        parser.error("--seed must fit a signed 64-bit integer")
+    if not 0 < args.batch_states < 2**31:
+        parser.error("--batch-states must be a positive 32-bit integer")
+    if any(not re.fullmatch(r"[a-zA-Z0-9._-]+", key) or key in (".", "..") for key in args.scene or []):
+        parser.error("Invalid scene key")
+    return args
+
+
+def find_adb():
+    sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
+    adb = shutil.which("adb") or (shutil.which(f"{sdk}/platform-tools/adb") if sdk else None)
+    if not adb:
+        raise SystemExit("Set ANDROID_HOME or add adb to PATH")
+    return adb
+
+
+def run(*command):
     subprocess.run(command, cwd=root, check=True)
 
 
-def render():
-    command = [
-        "android", "preview", "render", ":app",
-        "--fqn=dev.alexcawl.rift.dataset.app.DatasetPreviewKt.DatasetPreview",
-        "--output", str(work / "rendered"), "--format=json",
-    ]
-    preview = subprocess.run(
-        command, cwd=root, env={**os.environ, "RIFT_DATASET_DIR": str(work)},
-        stdout=subprocess.PIPE, text=True,
-    )
-    if preview.returncode or not json.loads(preview.stdout)["success"]:
-        raise SystemExit(preview.stdout or "Android CLI preview rendering failed")
+def validate_mutations(path, status):
+    journal = json.loads(path.read_text())
+    mutations = journal.get("mutations") if isinstance(journal, dict) else None
+    if not isinstance(mutations, list) or (status and (status == "control") != (not mutations)):
+        raise SystemExit(f"Invalid mutation journal: {path}")
+    for entry in mutations:
+        if not isinstance(entry, dict) or not isinstance(entry.get("id"), str) or not entry["id"]:
+            raise SystemExit(f"Missing mutation ID: {path}")
+        operation = entry.get("operation", "Modify")
+        changes = entry.get("changes")
+        if operation not in ("Add", "Remove", "Modify") or not isinstance(changes, list):
+            raise SystemExit(f"Invalid mutation: {path}")
+        if (operation == "Remove" and changes) or (operation == "Modify" and not changes):
+            raise SystemExit(f"Inconsistent mutation: {path}")
+        for change in changes:
+            if (not isinstance(change, dict) or not isinstance(change.get("key"), str)
+                    or "." not in change["key"] or not {"before", "after"} <= change.keys()):
+                raise SystemExit(f"Invalid field change: {path}")
 
 
-started = time.monotonic()
-generate("plan")
-manifest = json.loads((work / "plan.json").read_text())
-for batch in range(len(manifest["batches"])):
-    print(f"Rendering batch {batch + 1}/{len(manifest['batches'])}", flush=True)
-    generate("base", batch=batch)
-    render()
-    generate("probes")
-    probes = json.loads((work / f"probes-{batch}.json").read_text())
-    if probes:
-        render()
-    generate("export")
-generate("finish")
-print(f"Completed in {time.monotonic() - started:.1f}s", flush=True)
+def validate(folder, results=None):
+    examples = set()
+    for path in folder.rglob("*"):
+        if path.is_symlink():
+            raise SystemExit(f"Unexpected symlink: {path}")
+        if path.is_file():
+            examples.add(path.parent)
+    for directory in examples:
+        names = {path.name for path in directory.iterdir()}
+        required = {"before.png", "after.png", "annotation.json"}
+        if names == required | {"mutation.json"}:
+            status = results.get(directory.relative_to(folder).as_posix()) if results is not None else None
+            validate_mutations(directory / "mutation.json", status)
+        elif results is not None or names != required:
+            raise SystemExit(f"Incomplete example or unrelated files: {directory}")
+        sample = json.loads((directory / "annotation.json").read_text())
+        if (sample["schemaVersion"], sample["before"], sample["after"]) != (2, "before.png", "after.png"):
+            raise SystemExit(f"Incompatible example: {directory}")
+    return {path.relative_to(folder).as_posix() for path in examples}
+
+
+def generate(adb, args):
+    run(adb, "get-state")
+    run(str(root / "gradlew"), "--quiet", ":app:assembleDebug", ":app:assembleDebugAndroidTest")
+    apk = root / "app/build/outputs/apk"
+    run(adb, "install", "-r", "-t", apk / "debug/app-debug.apk")
+    run(adb, "install", "-r", "-t", apk / "androidTest/debug/app-debug-androidTest.apk")
+    options = ["-e", "scenes", ",".join(sorted(set(args.scene)))] if args.scene else []
+    test = subprocess.run([
+        adb, "shell", "am", "instrument", "-w", "-e", "class", f"{app}.GenerateDatasetTest",
+        "-e", "seed", str(args.seed),
+        "-e", "structure", str(args.structure).lower(), "-e", "batchStates", str(args.batch_states),
+        *options, f"{app}.test/androidx.test.runner.AndroidJUnitRunner",
+    ], stdout=subprocess.PIPE, text=True)
+    print(test.stdout, flush=True)
+    if test.returncode or "OK (1 test)" not in test.stdout.splitlines():
+        raise SystemExit("Android dataset generation failed")
+
+
+def replace_output(staged, output):
+    backup = output.with_name(f".{output.name}-previous")
+    if backup.exists() or backup.is_symlink():
+        raise SystemExit(f"Previous output backup exists: {backup}")
+    if output.exists():
+        output.rename(backup)
+    try:
+        staged.rename(output)
+    except BaseException:
+        if backup.exists():
+            backup.rename(output)
+        raise
+    if backup.exists():
+        shutil.rmtree(backup)
+
+
+def publish(adb, output):
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+        work = pathlib.Path(tmp) / "export"
+        run(adb, "pull", f"/sdcard/Android/data/{app}/files/rift-export", work)
+        results = json.loads((work / "results.json").read_text())
+        expected = {key for key, status in results.items() if status in ("control", "accepted")}
+        staged = work / "samples"
+        if not expected or validate(staged, results) != expected:
+            raise SystemExit("Incomplete Android dataset")
+        summary = root / "app/build/reports/rift/results.json"
+        summary.parent.mkdir(parents=True, exist_ok=True)
+        replace_output(staged, output)
+        summary.write_text(json.dumps(results, indent=2) + "\n")
+        print(f"Published {len(expected)} examples to {output}", dict(collections.Counter(results.values())))
+
+
+def main():
+    args = parse_args()
+    output = args.output.absolute()
+    if output.is_symlink() or output.exists() and not output.is_dir():
+        raise SystemExit("Output must be a directory, not a symlink")
+    if output.exists():
+        validate(output)
+    adb = find_adb()
+    generate(adb, args)
+    publish(adb, output)
+
+
+if __name__ == "__main__":
+    main()

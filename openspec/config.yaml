@@ -12,17 +12,15 @@ context: |
   уточнён 2026-12-13: Shape допускается для Text при видимом изменении формы области
   отображения; синтетические вставки/удаления сохраняют соответствие и сдвиги соседей.
   Архитектура ML-модели остаётся открытой. В dataset/ шесть библиотек, процессор и приложение:
-  core (JVM DTO разметки), domain (Android-библиотека с DSL и drawable),
+  core (JVM DTO разметки), domain (модели, мутация сцен и drawable),
   ui (Compose renderer), mutator:annotations (контракт без Compose),
-  mutator:engine (Android-библиотека для изменения сцены по seed),
-  generator (Android-библиотека со сценами и экспортом в локальных тестах), app (просмотр и debug Preview).
-  UiElement хранит var style типа UiStyle. UiStyle содержит размеры UiDimension,
+  mutator:engine (JVM, выбор и применение правок без domain, Android и Compose),
+  generator (сцены, сравнение отрисованных деревьев, экспорт), app (просмотр, Preview, androidTest).
+  Сцены создаются конструкторами. Свойства UiScene, UiElement, компонентов и UiStyle объявлены через val.
+  UiElement хранит style типа UiStyle. UiStyle содержит размеры UiDimension,
   padding, offsetX, offsetY, alpha, background и clip. Modifier собирается в ui.
-  Отдельными var остаются свойства компонентов; Button.contentPadding — параметр Button.
-  Дети узлов используют обычный List, без Kotlinx immutable.
-  DSL domain: scene, фабрики box/row/column/card/button/text/icon/image/checkbox/switch,
-  child { ... } возвращает один элемент. ID узла val, остальные параметры var;
-  лямбда настройки имеет receiver конкретного узла, внешние receiver ограничены DslMarker.
+  Button.contentPadding — параметр Button. Дети задаются обычным List без Kotlinx immutable.
+  Исходные списки остаются без изменений. При правке копируются только узел и путь до корня.
   У UiIcon и UiImage поле asset имеет тип @DrawableRes Int. Мутаторы в domain
   выбирают R.drawable. Библиотека ui вызывает painterResource(element.asset).
   Сообщения валидации в коде — на английском; комментарии в Kotlin не добавлять.
@@ -30,28 +28,40 @@ context: |
   introduce-ui-dsl-modules; текущие операции описаны в add-ui-scene-mutator.
   Старый ручной пилот из 40 пар удалён. Генератор, Preview и приложение используют один эталон card.
   Исторические проверки сохранены в changes/add-compose-dataset-generator/.
-  Формат готового примера: before.png, after.png, annotation.json;
-  схема JSON версии 2, рамки [start, top, end, bottom] в пикселях полного PNG.
+  Формат готового примера включает before.png, after.png, annotation.json и mutation.json.
+  Разметка annotation.json использует схему версии 2, рамки [start, top, end, bottom] в пикселях полного PNG.
   Start/end — физические левая/правая границы, end/bottom исключающие, без RTL-зеркалирования.
-  Дерево и журнал операций не обязательны на выходе.
-  Android CLI отрисовывает Preview в app и ui без сравнения с эталонными PNG.
-  Mutation в mutator:engine имеет только fun mutate(element: UiElement?): UiElement?.
-  AddElement создаёт поддерево, RemoveElement возвращает null, ModifyElement изменяет копию.
-  SceneEdit задаёт адрес и индекс. UiScene.replay применяет правки к копии дерева.
-  Обработчики Mutator<T> задают предварительный Change из core.
+  В mutation.json сохраняются ID и изменения модели до и после. Дерево не экспортируется.
+  generate-dataset запускает GenerateDatasetTest на Android через ADB.
+  Compose Tooling и необъединённая семантика дают дерево с testTag и границами в координатах PNG.
+  Генератор сравнивает все узлы и проверяет видимость по пикселям. Preview служит для просмотра.
+  Mutation.Add, Mutation.Remove, Mutation.Modify и MutationTarget лежат в mutator:annotations.
+  В domain SceneMutator.mutate(original, targets, seed, strength) выдаёт по одному варианту сцены на цель.
+  Add адресует контейнер и выбирает тип и позицию по seed. Остальные операции адресуют узел.
+  Mutator<T>.mutate(original, seed, strength) возвращает одно значение. Метки определяет рендер.
   Фон с padding входит в рамку. Эффект fontSize проверяется при сохранении ограничений текста.
-  UiScene.root — var UiElement?, удаление корня даёт пустую сцену; Render её поддерживает.
-  При сборке mutator:engine процессор mutator:processor использует KSP и KotlinPoet.
+  UiScene.root — val UiElement?. При удалении корня Render получает пустую сцену.
+  При сборке domain процессор mutator:processor использует KSP и KotlinPoet.
   Аннотации @Mutatable, @MutateWith, @IgnoreMutation и контракт Mutator<T> находятся в mutator:annotations.
-  @Mutatable отмечает только классы и не принимает аргументов. В domain каждое поле
-  для изменения явно задаёт @MutateWith с объектом Mutator<T>. Исключения заданы
-  через @IgnoreMutation. Служебные id, children и ссылка style не участвуют.
-  План версии 8 использует имена свойств без псевдонимов и хранит параметры запуска для Preview.
+  @Mutatable не принимает параметров. Сила мутации обязательна при вызове.
+  MutationPlan явно передаёт strength = 3 при генерации датасета. Для простых полей
+  используются @MutateWith и @IgnoreMutation. Для вложенного класса с @Mutatable
+  KSP подставляет его мутатор. Параметры id и children помечены @IgnoreMutation.
+  Для style используется UiStyleMutator без аннотации на самом поле.
+  MutationAccessor принимает key, mutator, read и write. Ключ состоит из имени класса и имени поля через точку.
+  Генератор создаёт проверочные сцены и записывает mutation.json. Фабрики и мутаторы требуют MutationScope.
+  MutationCollector получает пары событий startMutation/endMutation и startField/endField.
+  Вокруг transform простой мутатор вызывает startValue/endValue с самими значениями,
+  а CompositeMutator вызывает startComposite/endComposite без аргументов. Исключения прерывают генерацию.
+  План строится на устройстве.
   Автор явно регистрирует эталонные сцены.
-  changes/add-ui-scene-mutator/ реализует генерацию по seed, каталог,
-  вспомогательные рендеры и экспорт. Полный перебор удалён.
-  В mutator:engine вызовы element.mutate(seed, count) и scene.mutate(targetId, seed, count)
-  возвращают копию с count разными изменёнными полями и список правок.
+  changes/add-ui-scene-mutator/ описывает мутации по seed и каталог.
+  changes/generate-from-compose-tree/ заменяет пакетный рендер Preview и прежний экспорт.
+  Полный перебор удалён.
+  KSP генерирует фабрику UiText(seed, strength), расширение UiText.mutate(seed, strength)
+  и публичный UiTextMutator в пакете компонента. Ёмкость простого поля равна 1,
+  ёмкость класса равна сумме ёмкостей полей. Движок распределяет силу по оставшимся
+  ёмкостям без возвращения. Для проверки видимости доступны кадры без каждой правки.
   Генератор выбирает свойства одного узла на пару. Флаг --structure добавляет
   по одной вставке и одному удалению на сцену с непустым контейнером.
   Результаты проверок и границы воспроизводимости сохранены в design.

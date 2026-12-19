@@ -9,8 +9,7 @@ import dev.alexcawl.rift.dataset.domain.mutators.AlphaMutator
 import dev.alexcawl.rift.dataset.domain.mutators.ClipMutator
 import dev.alexcawl.rift.dataset.domain.mutators.ColorMutator
 import dev.alexcawl.rift.dataset.domain.mutators.HeightMutator
-import dev.alexcawl.rift.dataset.domain.mutators.OffsetXMutator
-import dev.alexcawl.rift.dataset.domain.mutators.OffsetYMutator
+import dev.alexcawl.rift.dataset.domain.mutators.OffsetMutator
 import dev.alexcawl.rift.dataset.domain.mutators.PaddingMutator
 import dev.alexcawl.rift.dataset.domain.mutators.WidthMutator
 import dev.alexcawl.rift.dataset.mutator.annotations.Mutatable
@@ -21,8 +20,8 @@ data class UiStyle(
     @MutateWith(WidthMutator::class) val width: UiDimension = UiDimension.Wrap,
     @MutateWith(HeightMutator::class) val height: UiDimension = UiDimension.Wrap,
     @MutateWith(PaddingMutator::class) val padding: PaddingValues? = null,
-    @MutateWith(OffsetXMutator::class) val offsetX: Dp = 0.dp,
-    @MutateWith(OffsetYMutator::class) val offsetY: Dp = 0.dp,
+    @MutateWith(OffsetMutator::class) val offsetX: Dp = 0.dp,
+    @MutateWith(OffsetMutator::class) val offsetY: Dp = 0.dp,
     @MutateWith(AlphaMutator::class) val alpha: Float = 1f,
     @MutateWith(ColorMutator::class) val background: Color = Color.Unspecified,
     @MutateWith(ClipMutator::class) val clip: Shape? = null,

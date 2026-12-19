@@ -14,12 +14,10 @@ import dev.alexcawl.rift.dataset.mutator.annotations.MutateWith
 
 @Mutatable
 data class UiImage(
-    override val id: String,
-    @DrawableRes @MutateWith(ImageAssetMutator::class) var asset: Int = R.drawable.rift_mountain,
-    override var style: UiStyle = UiStyle(),
-    @MutateWith(ContentScaleMutator::class) var contentScale: ContentScale = ContentScale.Fit,
-    @MutateWith(ColorMutator::class) var tint: Color = Color.Unspecified,
-    @IgnoreMutation var contentDescription: String? = null,
+    @IgnoreMutation override val id: String,
+    @DrawableRes @MutateWith(ImageAssetMutator::class) val asset: Int = R.drawable.rift_mountain,
+    override val style: UiStyle = UiStyle(),
+    @MutateWith(ContentScaleMutator::class) val contentScale: ContentScale = ContentScale.Fit,
+    @MutateWith(ColorMutator::class) val tint: Color = Color.Unspecified,
+    @IgnoreMutation val contentDescription: String? = null,
 ) : UiElement
-
-inline fun image(id: String, block: UiImage.() -> Unit = {}): UiImage = UiImage(id).apply(block)

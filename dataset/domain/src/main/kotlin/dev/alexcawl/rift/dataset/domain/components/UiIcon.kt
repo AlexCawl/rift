@@ -12,11 +12,9 @@ import dev.alexcawl.rift.dataset.mutator.annotations.MutateWith
 
 @Mutatable
 data class UiIcon(
-    override val id: String,
-    @DrawableRes @MutateWith(IconAssetMutator::class) var asset: Int = R.drawable.rift_star,
-    override var style: UiStyle = UiStyle(),
-    @MutateWith(ColorMutator::class) var tint: Color = Color.Unspecified,
-    @IgnoreMutation var contentDescription: String? = null,
+    @IgnoreMutation override val id: String,
+    @DrawableRes @MutateWith(IconAssetMutator::class) val asset: Int = R.drawable.rift_star,
+    override val style: UiStyle = UiStyle(),
+    @MutateWith(ColorMutator::class) val tint: Color = Color.Unspecified,
+    @IgnoreMutation val contentDescription: String? = null,
 ) : UiElement
-
-inline fun icon(id: String, block: UiIcon.() -> Unit = {}): UiIcon = UiIcon(id).apply(block)

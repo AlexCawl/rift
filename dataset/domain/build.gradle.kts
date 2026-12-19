@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.library)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -15,11 +16,15 @@ android {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
+    ksp(project(":mutator:processor"))
+    add("kspTest", project(":mutator:processor"))
+    api(project(":mutator:engine"))
     api(project(":mutator:annotations"))
     api(libs.androidx.annotation)
     api(platform(libs.compose.bom))
     api(libs.compose.ui)
     api(libs.compose.foundation)
+    testImplementation(kotlin("test-junit"))
 }
 
 dependencyLocking { lockAllConfigurations() }

@@ -8,9 +8,9 @@
 
 - **BREAKING**: оставить только библиотеки `core`, `domain`, `ui`; удалить `app`, старый пилот, ресурсы примеров и экспорт датасета.
 - Хранить ссылки на R.drawable в domain. Загружать ресурсы через painterResource в ui. Использовать обычные List без Kotlinx immutable.
-- Добавить DSL-фабрики с одним ID и receiver конкретного узла, child для контейнеров и scene для корня; параметры узлов становятся var, ID остаётся val.
+- Создавать сцены и элементы конструкторами. Все параметры объявить через val. Передавать детей списком, собирать новые варианты через copy.
 - Хранить общие параметры в UiStyle каждого UiElement. Собирать Compose Modifier в ui. Явными полями остаются свойства конкретных компонентов.
-- Ввести типизированные узлы с изменяемыми параметрами `Text`, `Icon`, `Image`, `Box`, `Row`, `Column`, `Card`, `Button`, `Checkbox`, `Switch`.
+- Ввести типизированные узлы с параметрами только для чтения `Text`, `Icon`, `Image`, `Box`, `Row`, `Column`, `Card`, `Button`, `Checkbox`, `Switch`.
 - **BREAKING**: рамки core хранят start/top/end/bottom; JSON использует версию схемы 2 и массив границ.
 - Отделить параметры UI от сущностей разметки в `core`. Сохранить DTO и таксономию; проверять геометрию в debug Preview модуля `ui` через Android CLI.
 - **BREAKING**: использовать пакеты и Android namespaces `dev.alexcawl.rift.dataset.<module>`.
